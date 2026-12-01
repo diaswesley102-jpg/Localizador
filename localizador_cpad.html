@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Localizador CPAD</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --ink:#16232E; --muted:#5E6C78; --line:#D9DFE5;
+  --tag:#F5B800; --tag-ink:#1B1400; --brand:#0F4C5C; --brand-ink:#FFFFFF; --hl:#FFE9A3;
+  --focus:#0F4C5C;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F171D; --surface:#17232B; --ink:#E7EDF1; --muted:#97A5B0; --line:#273641;
+    --tag:#F5B800; --tag-ink:#1B1400; --brand:#58B4C8; --brand-ink:#08222A; --hl:#5A4710; --focus:#58B4C8;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F171D; --surface:#17232B; --ink:#E7EDF1; --muted:#97A5B0; --line:#273641;
+  --tag:#F5B800; --tag-ink:#1B1400; --brand:#58B4C8; --brand-ink:#08222A; --hl:#5A4710; --focus:#58B4C8;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 64px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font:800 28px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.stats{color:var(--muted);font-size:14px}
+.stats b{color:var(--ink);font-weight:600}
+.search{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0 10px}
+.box{display:flex;gap:8px}
+.box input{flex:1;min-width:0;font:500 20px/1.2 "IBM Plex Sans",system-ui,sans-serif;padding:16px 18px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.box input:focus{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--focus)}
+.box button{font:600 15px "IBM Plex Sans",system-ui,sans-serif;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer}
+.box button:focus-visible,.tab:focus-visible,.tag:focus-visible,.shelf:focus-visible,.more:focus-visible,.code:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.tab{font:600 14px "IBM Plex Sans",system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.status{margin-left:auto;color:var(--muted);font-size:14px}
+.filter{display:inline-flex;align-items:center;gap:8px;background:var(--tag);color:var(--tag-ink);font-weight:600;padding:6px 8px 6px 14px;border-radius:999px;font-size:14px}
+.filter button{border:0;background:rgba(0,0,0,.14);color:inherit;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1}
+ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.item{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.desc{font-weight:500;overflow-wrap:anywhere}
+.desc.off{color:var(--muted)}
+mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+.code{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;padding:0;margin-top:2px;cursor:pointer;text-align:left}
+.code:hover{color:var(--ink);text-decoration:underline}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
+.tag{font:800 20px/1 "Bricolage Grotesque",system-ui,sans-serif;background:var(--tag);color:var(--tag-ink);border:0;border-radius:6px;padding:9px 12px;cursor:pointer;min-width:48px}
+.tag:hover{filter:brightness(1.07)}
+.empty{padding:40px 12px;text-align:center;color:var(--muted)}
+.more{display:block;margin:14px auto 0;font:600 15px "IBM Plex Sans",system-ui,sans-serif;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.shelves{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
+.shelf{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 6px;cursor:pointer;color:var(--ink)}
+.shelf:hover{border-color:var(--tag)}
+.shelf b{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif}
+.shelf span{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:560px){
+  .item{grid-template-columns:1fr}
+  .tags{justify-content:flex-start;max-width:none}
+  h1{font-size:24px}
+  .status{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Localizador CPAD</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="search">
+    <div class="box">
+      <input id="q" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Digite o título, parte do nome ou o código…" aria-label="Buscar material">
+      <button id="clear" type="button" aria-label="Limpar busca">Limpar</button>
+    </div>
+    <div class="bar">
+      <button class="tab" id="tabBusca" aria-pressed="true" type="button">Buscar material</button>
+      <button class="tab" id="tabEst" aria-pressed="false" type="button">Ver estantes</button>
+      <span id="filterSlot"></span>
+      <span class="status" id="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <main id="out"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="dados.js"></script>
+<script>
+const RAW = (window.DADOS_CPAD && window.DADOS_CPAD.itens) || [];
+// RAW: [codigo, descricao, [estantes]]
+const PAGE = 60;
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const items = RAW.map(r => ({c:r[0], d:r[1], e:r[2], n:norm(r[1]), off:/^\(INATIVADO\)/i.test(r[1])}));
+const shelfMap = new Map();
+items.forEach(it => it.e.forEach(s => { if(!shelfMap.has(s)) shelfMap.set(s,[]); shelfMap.get(s).push(it); }));
+const shelfKeys = [...shelfMap.keys()].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}));
+
+const $ = id => document.getElementById(id);
+const q=$("q"), out=$("out"), status=$("status"), slot=$("filterSlot");
+let view="busca", shelf=null, shown=PAGE, results=[], terms=[];
+
+const UPD = window.DADOS_CPAD && window.DADOS_CPAD.atualizado ? new Date(window.DADOS_CPAD.atualizado).toLocaleDateString("pt-BR") : "";
+$("stats").innerHTML = items.length ? `<b>${items.length.toLocaleString("pt-BR")}</b> materiais em <b>${shelfKeys.length}</b> estantes. Atualizado em ${UPD}.` : "Não encontrei o arquivo dados.js na mesma pasta deste localizador.";
+
+const esc = s => s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function hl(text){
+  if(!terms.length) return esc(text);
+  const n = norm(text); const marks = new Array(text.length).fill(false);
+  terms.forEach(t=>{ let i=n.indexOf(t); while(i>-1){ for(let k=i;k<i+t.length;k++) marks[k]=true; i=n.indexOf(t,i+t.length);} });
+  let o="", on=false;
+  for(let i=0;i<text.length;i++){
+    if(marks[i]&&!on){o+="<mark>";on=true} else if(!marks[i]&&on){o+="</mark>";on=false}
+    o+=esc(text[i]);
+  }
+  return on?o+"</mark>":o;
+}
+
+function search(){
+  const raw=q.value.trim();
+  terms = norm(raw).split(/\s+/).filter(Boolean);
+  let base = shelf!==null ? shelfMap.get(shelf) : items;
+  if(!terms.length){ results = shelf!==null ? base.slice().sort((a,b)=>a.d.localeCompare(b.d,"pt-BR")) : []; return; }
+  const r=[];
+  for(const it of base){
+    let ok=true, score=0;
+    for(const t of terms){
+      if(it.c.startsWith(t)) score+=3;
+      else if(it.c.includes(t)) score+=1;
+      else if(it.n.startsWith(t)) score+=3;
+      else if(it.n.includes(" "+t)) score+=2;
+      else if(it.n.includes(t)) score+=1;
+      else {ok=false;break}
+    }
+    if(ok) r.push([score,it]);
+  }
+  r.sort((a,b)=>b[0]-a[0] || a[1].d.localeCompare(b[1].d,"pt-BR"));
+  results=r.map(x=>x[1]);
+}
+
+function row(it){
+  return `<li class="item"><div><div class="desc${it.off?" off":""}">${hl(it.d)}</div>
+    <button class="code" data-code="${it.c}" title="Copiar código">Código ${hl(it.c)}</button></div>
+    <div class="tags">${it.e.slice().sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true})).map(s=>`<button class="tag" data-shelf="${s}" title="Ver tudo da estante ${s}">${s}</button>`).join("")}</div></li>`;
+}
+
+function render(){
+  slot.innerHTML = shelf!==null ? `<span class="filter">Estante ${shelf}<button id="rm" aria-label="Remover filtro de estante">×</button></span>` : "";
+  if(view==="estantes" && shelf===null){
+    status.textContent = `${shelfKeys.length} estantes`;
+    out.innerHTML = `<div class="shelves">${shelfKeys.map(s=>`<button class="shelf" data-shelf="${s}"><b>${s}</b><span>${shelfMap.get(s).length} itens</span></button>`).join("")}</div>`;
+    return;
+  }
+  search();
+  if(!terms.length && shelf===null){
+    status.textContent="";
+    out.innerHTML = `<div class="empty">Digite o nome do livro, parte dele ou o código para ver em qual estante está.</div>`;
+    return;
+  }
+  status.textContent = `${results.length.toLocaleString("pt-BR")} ${results.length===1?"resultado":"resultados"}`;
+  if(!results.length){ out.innerHTML = `<div class="empty">Nada encontrado. Tente menos palavras ou confira a grafia.</div>`; return; }
+  const part = results.slice(0,shown);
+  out.innerHTML = `<ul class="list">${part.map(row).join("")}</ul>` +
+    (results.length>shown ? `<button class="more" id="more">Mostrar mais (${(results.length-shown).toLocaleString("pt-BR")} restantes)</button>`:"");
+}
+
+function setView(v){
+  view=v; shelf=null; shown=PAGE;
+  $("tabBusca").setAttribute("aria-pressed", v==="busca");
+  $("tabEst").setAttribute("aria-pressed", v==="estantes");
+  render();
+}
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),1400); }
+
+let deb; q.addEventListener("input",()=>{ clearTimeout(deb); deb=setTimeout(()=>{ shown=PAGE; if(view==="estantes"&&shelf===null&&q.value.trim()) setView("busca"); else render(); },120); });
+$("clear").onclick=()=>{ q.value=""; shelf=null; shown=PAGE; if(view==="estantes") render(); else render(); q.focus(); };
+$("tabBusca").onclick=()=>setView("busca");
+$("tabEst").onclick=()=>setView("estantes");
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button"); if(!t) return;
+  if(t.dataset.shelf){ shelf=t.dataset.shelf; view="busca"; shown=PAGE;
+    $("tabBusca").setAttribute("aria-pressed","true"); $("tabEst").setAttribute("aria-pressed","false"); render(); window.scrollTo({top:0}); }
+  else if(t.id==="rm"){ shelf=null; shown=PAGE; render(); }
+  else if(t.id==="more"){ shown+=PAGE; render(); }
+  else if(t.dataset.code){ try{ navigator.clipboard.writeText(t.dataset.code).then(()=>toast("Código copiado"),()=>toast("Não foi possível copiar")); }catch(_){ toast("Não foi possível copiar"); } }
+});
+render(); q.focus();
+</script>
+</body>
+</html>
